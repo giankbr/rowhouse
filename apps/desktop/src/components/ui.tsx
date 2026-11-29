@@ -16,14 +16,15 @@ export const Button = forwardRef<
       ref={ref}
       className={cx(
         "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap",
-        "transition-[background,color,box-shadow] duration-100 disabled:pointer-events-none disabled:opacity-45",
+        "transition-[background,color,box-shadow,transform,filter] duration-100 ease-out",
+        "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 disabled:active:scale-100",
         size === "xs" && "h-6 px-2 text-2xs",
         size === "sm" && "h-7 px-2.5 text-xs",
         size === "icon" && "size-6 text-muted",
-        variant === "default" && "border border-line bg-elevated shadow-[0_1px_0_rgb(0_0_0/0.03)] hover:bg-hover",
-        variant === "primary" && "bg-accent text-accent-fg hover:brightness-110",
-        variant === "ghost" && "hover:bg-hover hover:text-fg",
-        variant === "danger" && "text-danger hover:bg-danger/10",
+        variant === "default" && "border border-line bg-elevated shadow-[0_1px_0_rgb(0_0_0/0.03)] hover:border-line-strong hover:bg-hover active:bg-selected",
+        variant === "primary" && "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(0_0_0/0.12)] hover:brightness-110 active:brightness-95",
+        variant === "ghost" && "hover:bg-hover hover:text-fg active:bg-selected",
+        variant === "danger" && "hover:bg-danger/10 active:bg-danger/20 text-danger",
         className,
       )}
       {...props}
