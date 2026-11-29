@@ -349,7 +349,7 @@ export function ConnectionDialog({
                     )}
                   </>
                 )}
-                <Field label="Environment" hint={c.env === "production" ? "Production starts read-only, gets a red frame, and asks you to type the table name before destructive statements." : undefined}>
+                <Field label="Environment" hint={c.env === "production" ? "Production starts read-only and asks you to type the table name before destructive statements." : undefined}>
                   <Segmented
                     value={(c.env ?? "none") as Environment}
                     onChange={(env) => {
@@ -358,6 +358,19 @@ export function ConnectionDialog({
                     }}
                     options={ENVIRONMENTS.map((e) => ({ value: e.value, label: e.label }))}
                   />
+                </Field>
+                <Field label="Folder" hint="Group this connection on the start screen.">
+                  <Input
+                    list="rh-folders"
+                    value={c.folder ?? ""}
+                    placeholder="None"
+                    onChange={(e) => set({ folder: e.target.value || null })}
+                  />
+                  <datalist id="rh-folders">
+                    {[...new Set(connections.map((x) => x.folder).filter((f): f is string => !!f))].sort().map((f) => (
+                      <option key={f} value={f} />
+                    ))}
+                  </datalist>
                 </Field>
               </>
             )}

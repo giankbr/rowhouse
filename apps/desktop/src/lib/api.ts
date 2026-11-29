@@ -136,6 +136,10 @@ export interface ConnectionConfig {
   role?: string | null;
   env?: Environment;
   tls?: TlsConfig | null;
+  /** user-defined folder for grouping on the start screen */
+  folder?: string | null;
+  /** pinned to the top of the start screen */
+  favorite?: boolean;
 }
 
 export interface TableInfo {

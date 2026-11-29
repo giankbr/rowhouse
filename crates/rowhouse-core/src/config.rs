@@ -205,6 +205,12 @@ pub struct ConnectionConfig {
     /// DuckDB workspace: other connections and files to attach (cross-database queries)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attach: Vec<crate::federation::Attachment>,
+    /// User-defined folder for grouping connections on the start screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// Pinned to the top of the start screen.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub favorite: bool,
 }
 
 /// Same names as libpq's `sslmode`.
@@ -318,6 +324,8 @@ impl ConnectionConfig {
             role: None,
             attach: vec![],
             mask_pii: None,
+            folder: None,
+            favorite: false,
         }
     }
 

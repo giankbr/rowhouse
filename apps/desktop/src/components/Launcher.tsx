@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Check, FileInput, FolderOpen, Link2, Loader2, Lock, Pencil, Plus, Search, Settings, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bot, Check, FileInput, Folder, FolderOpen, Link2, Loader2, Lock, Pencil, Plus, Search, Settings, Sparkles, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ENVIRONMENTS, isTauri, kindInfo, type ConnectionConfig, type DbKind, type Environment, type DetectedImport, type LicenseStatus, type NameSuggestion } from "../lib/api";
 import { mod } from "../lib/types";
@@ -69,7 +69,13 @@ function subtitle(c: ConnectionConfig) {
   return parts.join(" : ");
 }
 
-type Filter = { t: "all" } | { t: "recent" } | { t: "env"; v: Environment } | { t: "kind"; v: DbKind };
+type Filter =
+  | { t: "all" }
+  | { t: "recent" }
+  | { t: "favorites" }
+  | { t: "folder"; v: string }
+  | { t: "env"; v: Environment }
+  | { t: "kind"; v: DbKind };
 
 /**
  * Start screen: a filter rail on the left (All / Recent / per-environment /
@@ -135,6 +141,21 @@ export function Launcher({
     return [...m.entries()].sort((a, b) => b[1] - a[1] || kindInfo(a[0]).label.localeCompare(kindInfo(b[0]).label));
   }, [connections]);
   const recentCount = useMemo(() => connections.filter((c) => recent.has(c.id)).length, [connections, recent]);
+  const favCount = useMemo(() => connections.filter((c) => c.favorite).length, [connections]);
+  const folders = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of connections) if (c.folder) m.set(c.folder, (m.get(c.folder) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [connections]);
+
+  const toggleFav = async (e: React.MouseEvent, c: ConnectionConfig) => {
+    e.stopPropagation();
+    try {
+      onRenamed([await api.saveConnection({ ...c, favorite: !c.favorite })]);
+    } catch {
+      /* ignore save failure */
+    }
+  };
 
   // Connections passing the active filter + search, sorted recent-first.
   const matched = useMemo(() => {
@@ -145,7 +166,17 @@ export function Launcher({
         .filter(Boolean)
         .some((x) => String(x).toLowerCase().includes(needle));
     const byFilter = (c: ConnectionConfig) =>
-      filter.t === "all" ? true : filter.t === "recent" ? recent.has(c.id) : filter.t === "env" ? (c.env ?? "none") === filter.v : c.kind === filter.v;
+      filter.t === "all"
+        ? true
+        : filter.t === "recent"
+          ? recent.has(c.id)
+          : filter.t === "favorites"
+            ? !!c.favorite
+            : filter.t === "folder"
+              ? c.folder === filter.v
+              : filter.t === "env"
+                ? (c.env ?? "none") === filter.v
+                : c.kind === filter.v;
     return connections.filter((c) => bySearch(c) && byFilter(c)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   }, [connections, q, filter, recent, rank]);
 
@@ -195,10 +226,29 @@ export function Launcher({
             <button className={railItem(filter.t === "all")} onClick={() => setFilter({ t: "all" })}>
               All {count(connections.length)}
             </button>
+            {favCount > 0 && (
+              <button className={railItem(filter.t === "favorites")} onClick={() => setFilter({ t: "favorites" })}>
+                <Star size={13} className="shrink-0 fill-warning text-warning" />
+                <span className="truncate">Favorites</span>
+                {count(favCount)}
+              </button>
+            )}
             {recentCount > 0 && (
               <button className={railItem(filter.t === "recent")} onClick={() => setFilter({ t: "recent" })}>
                 Recent {count(recentCount)}
               </button>
+            )}
+            {folders.length > 0 && (
+              <>
+                <div className="px-2 pt-3 pb-1 text-[10px] font-medium tracking-wide text-subtle uppercase">Folders</div>
+                {folders.map(([name, n]) => (
+                  <button key={name} className={railItem(filter.t === "folder" && filter.v === name)} onClick={() => setFilter({ t: "folder", v: name })}>
+                    <Folder size={13} className="shrink-0 text-subtle" />
+                    <span className="truncate">{name}</span>
+                    {count(n)}
+                  </button>
+                ))}
+              </>
             )}
             {envCounts.length > 1 && (
               <>
@@ -368,6 +418,16 @@ export function Launcher({
                         </div>
                         <div className="truncate text-[11px] text-muted">{subtitle(c)}</div>
                       </div>
+                      <button
+                        onClick={(e) => toggleFav(e, c)}
+                        title={c.favorite ? "Remove from favorites" : "Add to favorites"}
+                        className={cx(
+                          "rounded-md p-1.5 hover:bg-hover",
+                          c.favorite ? "text-warning" : "hidden text-subtle group-hover:block hover:text-fg",
+                        )}
+                      >
+                        <Star size={13} className={cx(c.favorite && "fill-warning")} />
+                      </button>
                       <button
                         onClick={(e) => (e.stopPropagation(), onEdit(c))}
                         title="Edit connection"
