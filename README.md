@@ -30,6 +30,8 @@ Rowhouse is built with Tauri 2 (Rust engine, React UI) — a small native downlo
 ### Connect
 
 - Connection manager — passwords live in the OS keychain (Keychain / Credential Manager), never in a plaintext file.
+- **Start screen** with a filter rail — group connections into **folders**, star **favorites**, or filter by environment or engine; search, ↑/↓ and Enter to open.
+- **Tidy names with AI** — turn a wall of `db`, `TablePlus connection` and bare IPs into readable names the model derives from host, database and engine; approve each rename (hosts, databases and passwords stay untouched).
 - Per-connection **read-only** mode and color tags (e.g. red = production).
 - **SSH tunnels** — private key (incl. encrypted), SSH agent (1Password / Pageant / Windows OpenSSH) or password; host key checked against `~/.ssh/known_hosts`, otherwise pinned on first connect.
 - **TLS** — disable / prefer / require / verify-ca / verify-full, with custom CA and client certificates (mutual TLS).
@@ -87,7 +89,7 @@ Rowhouse is built with Tauri 2 (Rust engine, React UI) — a small native downlo
 
 ### Safety
 
-- Tag connections **Local / Dev / Staging / Production** — production starts read-only, gets a red window frame, and every DROP / TRUNCATE / DELETE or UPDATE without a WHERE asks you to type the table name first.
+- Tag connections **Local / Dev / Staging / Production** — production starts read-only, and every DROP / TRUNCATE / DELETE or UPDATE without a WHERE asks you to type the table name first.
 - Command palette (`⌘/Ctrl+K`), light / dark theme, and a compact or comfortable density (Settings › Appearance).
 
 ### Extensions
