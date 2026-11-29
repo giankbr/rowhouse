@@ -53,4 +53,4 @@ export function useAppearance(): Appearance {
 }
 
 /** Grid row height for the current density. */
-export const rowHeight = (d: Density) => (d === "compact" ? 22 : 26);
+export const rowHeight = (d: Density) => (d === "compact" ? 20 : 24);

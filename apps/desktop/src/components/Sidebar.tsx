@@ -208,7 +208,7 @@ export function Sidebar({
               const open = isOpen(schema);
               const schemaLoading = loadingSchemas.includes(schema);
               return (
-                <div key={schema} className="mb-0.5">
+                <div key={schema}>
                   {showHeader && (
                     <button
                       onClick={() => {

@@ -122,7 +122,7 @@ export function ResultsGrid({
         for (let r = 0; r < Math.min(result.rows.length, 60); r++) {
           max = Math.max(max, display(result.rows[r][ci]).length);
         }
-        return Math.max(72, Math.min(320, max * 7.4 + 20));
+        return Math.max(64, Math.min(300, max * 7.1 + 14));
       }),
     );
   }, [result]);

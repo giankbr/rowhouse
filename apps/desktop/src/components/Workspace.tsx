@@ -684,7 +684,7 @@ function Pager({
 }
 
 function Toolbar({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-9 shrink-0 items-center gap-2 overflow-x-auto border-b border-line px-2 whitespace-nowrap">{children}</div>;
+  return <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-line px-2 whitespace-nowrap">{children}</div>;
 }
 
 function ResultSwitcher({ count, idx, onPick }: { count: number; idx: number; onPick: (i: number) => void }) {
