@@ -685,7 +685,13 @@ async fn switch_database(
     database: String,
 ) -> CmdResult<()> {
     if let Ok(mut m) = state.db_override.lock() {
-        m.insert(id.clone(), database);
+        // An empty name clears the override — back to the connection's default
+        // (for MySQL that means every database shows in the tree again).
+        if database.is_empty() {
+            m.remove(&id);
+        } else {
+            m.insert(id.clone(), database);
+        }
     }
     state.drop_conn(&id).await;
     state.conn(&id).await?.ping().await

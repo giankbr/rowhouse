@@ -150,7 +150,7 @@ function DatabasePicker({ connId, current, onSwitch }: { connId: string; current
         className="flex h-6 items-center gap-1 rounded-md px-1.5 text-muted hover:bg-hover hover:text-fg"
       >
         <Database size={11} />
-        <span className="max-w-40 truncate">{current || "default"}</span>
+        <span className="max-w-40 truncate">{current || "All databases"}</span>
         <ChevronDown size={11} />
       </button>
       {open && (
@@ -172,6 +172,18 @@ function DatabasePicker({ connId, current, onSwitch }: { connId: string; current
           <div className="max-h-64 overflow-y-auto">
             {list === null && <div className="px-2 py-1.5 text-2xs text-subtle">Loading…</div>}
             {err && <div className="px-2 py-1.5 text-2xs text-danger">{err}</div>}
+            {!q && !err && (
+              <>
+                <button
+                  onClick={() => (current && onSwitch(""), setOpen(false))}
+                  className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-hover"
+                >
+                  <Check size={11} className={cx("text-accent", current && "invisible")} />
+                  <span className="truncate text-[11.5px]">All databases</span>
+                </button>
+                <div className="my-1 h-px bg-line" />
+              </>
+            )}
             {list && !err && shown.length === 0 && <div className="px-2 py-1.5 text-2xs text-subtle">No database matches</div>}
             {shown.map((d) => (
               <button

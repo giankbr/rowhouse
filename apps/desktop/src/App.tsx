@@ -346,9 +346,14 @@ export default function App() {
       if (!activeConn) return;
       try {
         await api.switchDatabase(activeConn, db);
-        setDbOverride((m) => ({ ...m, [activeConn]: db }));
+        setDbOverride((m) => {
+          const next = { ...m };
+          if (db) next[activeConn] = db;
+          else delete next[activeConn];
+          return next;
+        });
         loadTables(activeConn);
-        setToast(`Switched to ${db}`, "ok");
+        setToast(db ? `Switched to ${db}` : "Showing all databases", "ok");
       } catch (e) {
         setToast(String(e));
       }
