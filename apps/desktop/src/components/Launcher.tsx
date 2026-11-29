@@ -206,11 +206,13 @@ export function Launcher({
   let gi = -1; // running index across groups for data-i / selection
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden bg-elevated">
-      <div className="flex min-h-0 w-full overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-elevated">
+      {/* a full-width strip so the macOS traffic lights get their own space */}
+      {isMac && <div data-tauri-drag-region className="h-10 shrink-0 border-b border-line bg-panel" />}
+      <div className="flex min-h-0 w-full flex-1 overflow-hidden">
         {/* filter rail */}
         <div data-tauri-drag-region className="flex w-56 shrink-0 flex-col border-r border-line bg-panel">
-          <div className={cx("flex items-center gap-2 px-3.5 pb-3", isMac ? "pt-9" : "pt-3.5")}>
+          <div className="flex items-center gap-2 px-3.5 pt-3.5 pb-3">
             <span className="pointer-events-none text-fg">
               <RowhouseMark size={26} />
             </span>
