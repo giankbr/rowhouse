@@ -35,7 +35,7 @@ export function Titlebar({
   return (
     <header
       data-tauri-drag-region
-      className={cx("flex h-10 shrink-0 items-center gap-2 border-b border-line bg-panel pr-2", isMac ? "pl-[78px]" : "pl-2")}
+      className={cx("flex h-10 shrink-0 items-center gap-1.5 border-b border-line bg-panel pr-2", isMac ? "pl-[72px]" : "pl-2")}
     >
       {conn && (
         <Button variant="ghost" size="icon" onClick={onToggleSidebar} title="Toggle sidebar">
