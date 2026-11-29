@@ -157,7 +157,7 @@ export function Sidebar({
 
       {activeId && (
         <>
-          <div className="flex items-center gap-0.5 px-1.5">
+          <div className="flex items-center gap-0.5 border-b border-line px-1.5 pb-1.5">
             <div className="relative flex-1">
               <Search size={12} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-subtle" />
               <input
@@ -165,7 +165,7 @@ export function Sidebar({
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter tables"
                 spellCheck={false}
-                className="h-6 w-full rounded-md bg-transparent pr-2 pl-6.5 text-xs outline-none placeholder:text-subtle hover:bg-hover focus:bg-elevated focus:ring-1 focus:ring-line-strong"
+                className="h-7 w-full rounded-md border border-line bg-elevated/50 pr-2 pl-6.5 text-xs outline-none transition-colors placeholder:text-subtle hover:border-line-strong focus:border-accent focus:bg-elevated"
               />
             </div>
             {onNewTable && canEdit && (

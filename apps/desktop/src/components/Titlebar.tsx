@@ -64,15 +64,15 @@ export function Titlebar({
             {conn.env && conn.env !== "none" && (
               <span
                 className={cx(
-                  "rounded px-1.5 py-px text-[10px] font-semibold uppercase",
-                  conn.env === "production" ? "bg-danger text-white" : conn.env === "staging" ? "bg-warning/20 text-warning" : "bg-hover text-muted",
+                  "rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+                  conn.env === "production" ? "bg-danger/90 text-white" : conn.env === "staging" ? "bg-warning/20 text-warning" : "bg-hover text-muted",
                 )}
               >
                 {ENVIRONMENTS.find((e) => e.value === conn.env)?.label}
               </span>
             )}
             {conn.readOnly && (
-              <span className="rounded bg-warning/15 px-1.5 py-px text-[10px] font-semibold text-warning">READ-ONLY</span>
+              <span className="rounded-md bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-warning uppercase">Read-only</span>
             )}
           </>
         )}
@@ -105,13 +105,14 @@ export function Titlebar({
       )}
       <button
         onClick={onPalette}
-        className="flex h-6 w-60 items-center gap-2 rounded-md border border-line bg-elevated px-2 text-2xs text-subtle hover:border-line-strong"
+        className="flex h-7 w-60 items-center gap-2 rounded-lg border border-line bg-elevated px-2.5 text-2xs text-subtle transition-colors hover:border-line-strong hover:text-muted"
       >
         <Command size={11} />
         <span className="flex-1 truncate text-left whitespace-nowrap">Jump to table or command…</span>
         <Kbd>{mod}</Kbd>
         <Kbd>K</Kbd>
       </button>
+      <div className="mx-0.5 h-5 w-px shrink-0 bg-line" />
       <Button variant="ghost" size="icon" onClick={onMcp} title="Connect an AI assistant (MCP)">
         <Bot size={14} />
       </Button>
