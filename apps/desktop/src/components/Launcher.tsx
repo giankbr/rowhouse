@@ -207,24 +207,21 @@ export function Launcher({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-elevated">
-      {/* a full-width strip so the macOS traffic lights get their own space */}
-      {isMac && <div data-tauri-drag-region className="h-10 shrink-0 border-b border-line bg-panel" />}
+      {/* one title bar across the top: brand on the left, with room for the macOS
+          traffic lights. No wasted strip in fullscreen — the brand fills it. */}
+      <div data-tauri-drag-region className={cx("flex h-10 shrink-0 items-center gap-2 border-b border-line bg-panel pr-3", isMac ? "pl-[78px]" : "pl-3")}>
+        <span className="pointer-events-none text-fg">
+          <RowhouseMark size={18} />
+        </span>
+        <span className="text-[13px] font-semibold tracking-tight">Rowhouse</span>
+        <span className="text-[11px] text-subtle">
+          {version} · {lic?.license ? (lic.license.plan === "team" ? "Team" : "Pro") : "open source"}
+        </span>
+      </div>
       <div className="flex min-h-0 w-full flex-1 overflow-hidden">
         {/* filter rail */}
-        <div data-tauri-drag-region className="flex w-56 shrink-0 flex-col border-r border-line bg-panel">
-          <div className="flex items-center gap-2 px-3.5 pt-3.5 pb-3">
-            <span className="pointer-events-none text-fg">
-              <RowhouseMark size={26} />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[13.5px] font-semibold leading-none tracking-tight">Rowhouse</span>
-              <span className="block text-[10.5px] leading-tight text-subtle">
-                {version} · {lic?.license ? (lic.license.plan === "team" ? "Team" : "Pro") : "open source"}
-              </span>
-            </span>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-1">
+        <div className="flex w-56 shrink-0 flex-col border-r border-line bg-panel">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-1">
             <button className={railItem(filter.t === "all")} onClick={() => setFilter({ t: "all" })}>
               All {count(connections.length)}
             </button>
@@ -301,7 +298,7 @@ export function Launcher({
 
         {/* connections */}
         <div className="flex min-w-0 flex-1 flex-col" onKeyDown={onKey}>
-          <div data-tauri-drag-region className="flex items-center gap-2.5 px-4 pt-4 pb-2.5">
+          <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5">
             <button
               onClick={() => onNew()}
               title="New connection"
