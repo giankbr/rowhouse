@@ -1,7 +1,7 @@
 import { ArrowRight, Bot, Check, FileInput, Folder, FolderOpen, Link2, Loader2, Lock, Pencil, Plus, Search, Settings, Sparkles, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ENVIRONMENTS, isTauri, kindInfo, type ConnectionConfig, type DbKind, type Environment, type DetectedImport, type LicenseStatus, type NameSuggestion } from "../lib/api";
-import { mod } from "../lib/types";
+import { isMac, mod } from "../lib/types";
 import { KindBadge } from "./KindBadge";
 import { Button, Kbd, Modal, cx } from "./ui";
 
@@ -210,7 +210,7 @@ export function Launcher({
       <div className="flex min-h-0 w-full overflow-hidden">
         {/* filter rail */}
         <div data-tauri-drag-region className="flex w-56 shrink-0 flex-col border-r border-line bg-panel">
-          <div className="flex items-center gap-2 px-3.5 pt-3.5 pb-3">
+          <div className={cx("flex items-center gap-2 px-3.5 pb-3", isMac ? "pt-9" : "pt-3.5")}>
             <span className="pointer-events-none text-fg">
               <RowhouseMark size={26} />
             </span>
