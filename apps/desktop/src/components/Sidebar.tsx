@@ -124,6 +124,11 @@ export function Sidebar({
     return [...m.entries()].sort((a, b) => GROUP_ORDER.indexOf(a[0]) - GROUP_ORDER.indexOf(b[0]));
   };
 
+  // A schema is shown expanded only when the user opened it (or while filtering).
+  // With several schemas we start collapsed so connecting doesn't dump every table;
+  // a lone schema (e.g. SQLite `main`, one Postgres schema) stays open.
+  const isOpen = (schema: string) => (filter ? true : schema in collapsed ? !collapsed[schema] : grouped.length === 1);
+
   return (
     <aside className="flex h-full w-full flex-col bg-panel">
       <div className="flex items-center gap-0.5 px-1.5 pt-1.5 pb-1">
@@ -187,76 +192,85 @@ export function Sidebar({
                 ))}
               </div>
             )}
-            {grouped.map(([schema, list]) => (
-              <div key={schema}>
-                {grouped.length > 1 || schema !== "main" ? (
-                  <button
-                    onClick={() => setCollapsed((s) => ({ ...s, [schema]: !s[schema] }))}
-                    className="flex h-6 w-full items-center gap-1 rounded px-1 text-2xs font-medium text-muted hover:text-fg"
-                  >
-                    <ChevronRight size={12} className={cx("transition-transform", !collapsed[schema] && "rotate-90")} />
-                    <Database size={11} />
-                    {schema}
-                    <span className="ml-auto pr-1 text-subtle">{list.length}</span>
-                  </button>
-                ) : null}
-                {!collapsed[schema] &&
-                  list.map((t) => (
+            {grouped.map(([schema, list]) => {
+              const showHeader = grouped.length > 1 || schema !== "main";
+              const open = isOpen(schema);
+              return (
+                <div key={schema} className="mb-0.5">
+                  {showHeader && (
                     <button
-                      key={t.schema + "." + t.name}
-                      onClick={() => onOpenTable(t)}
-                      onContextMenu={(e) => {
-                        if (!onTableMenu) return;
-                        e.preventDefault();
-                        setMenu({ x: e.clientX, y: e.clientY, t });
-                      }}
+                      onClick={() => setCollapsed((s) => ({ ...s, [schema]: isOpen(schema) }))}
                       className={cx(
-                        "flex h-6 w-full items-center gap-2 rounded-md pr-2 pl-5 text-xs text-fg/85 hover:bg-hover",
-                        menu?.t === t && "bg-hover",
+                        "group/sc flex h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-xs font-medium hover:bg-hover",
+                        open ? "text-fg" : "text-fg/70",
                       )}
                     >
-                      {t.kind === "view" ? (
-                        <Eye size={12} className="shrink-0 text-subtle" />
-                      ) : (
-                        <Table2 size={12} className="shrink-0 text-subtle" />
-                      )}
-                      <span className="truncate">{t.name}</span>
+                      <ChevronRight size={12} className={cx("shrink-0 text-subtle transition-transform", open && "rotate-90")} />
+                      <Database size={12} className={cx("shrink-0", open ? "text-accent" : "text-muted")} />
+                      <span className="truncate">{schema}</span>
+                      <span className="ml-auto shrink-0 rounded-full bg-hover px-1.5 text-[10px] tabular-nums text-subtle group-hover/sc:bg-elevated">{list.length}</span>
                     </button>
-                  ))}
-                {!collapsed[schema] &&
-                  objectsIn(schema).map(([group, list]) => {
-                    const key = `${schema}\u0000${group}`;
-                    const Icon = Object.values(OBJECT_GROUP).find((g) => g.label === group)?.icon ?? Braces;
-                    const open = !!openGroups[key] || !!filter;
-                    return (
-                      <div key={key}>
+                  )}
+                  {open && (
+                    <div className={cx(showHeader && "ml-[13px] border-l border-line/50 pl-1")}>
+                      {list.map((t) => (
                         <button
-                          onClick={() => setOpenGroups((s) => ({ ...s, [key]: !s[key] }))}
-                          className="flex h-6 w-full items-center gap-1.5 rounded-md pr-2 pl-3 text-2xs text-muted hover:bg-hover hover:text-fg"
+                          key={t.schema + "." + t.name}
+                          onClick={() => onOpenTable(t)}
+                          onContextMenu={(e) => {
+                            if (!onTableMenu) return;
+                            e.preventDefault();
+                            setMenu({ x: e.clientX, y: e.clientY, t });
+                          }}
+                          className={cx(
+                            "flex h-6 w-full items-center gap-2 rounded-md px-2 text-xs text-fg/80 hover:bg-hover hover:text-fg",
+                            menu?.t === t && "bg-hover text-fg",
+                          )}
                         >
-                          <ChevronRight size={11} className={cx("transition-transform", open && "rotate-90")} />
-                          <Icon size={11} className="text-subtle" />
-                          {group}
-                          <span className="ml-auto pr-1 text-subtle">{list.length}</span>
+                          {t.kind === "view" ? (
+                            <Eye size={12} className="shrink-0 text-accent/70" />
+                          ) : (
+                            <Table2 size={12} className="shrink-0 text-subtle" />
+                          )}
+                          <span className="truncate">{t.name}</span>
                         </button>
-                        {open &&
-                          list.map((o) => (
+                      ))}
+                      {objectsIn(schema).map(([group, olist]) => {
+                        const key = `${schema}\u0000${group}`;
+                        const Icon = Object.values(OBJECT_GROUP).find((g) => g.label === group)?.icon ?? Braces;
+                        const gopen = !!openGroups[key] || !!filter;
+                        return (
+                          <div key={key}>
                             <button
-                              key={o.kind + o.name + (o.detail ?? "")}
-                              onClick={() => onOpenObject?.(o)}
-                              title={o.kind === "trigger" ? `${o.name} on ${o.detail ?? ""}` : o.detail ? `${o.name}(${o.detail})` : o.name}
-                              className="flex h-6 w-full items-center gap-2 rounded-md pr-2 pl-8 text-xs text-fg/85 hover:bg-hover"
+                              onClick={() => setOpenGroups((s) => ({ ...s, [key]: !s[key] }))}
+                              className="flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-2xs font-medium text-muted hover:bg-hover hover:text-fg"
                             >
-                              <span className="truncate">{o.name}</span>
-                              {o.kind === "trigger" && o.detail && <span className="ml-auto truncate text-2xs text-subtle">{o.detail}</span>}
-                              {o.kind === "procedure" && <span className="ml-auto text-2xs text-subtle">proc</span>}
+                              <ChevronRight size={11} className={cx("shrink-0 transition-transform", gopen && "rotate-90")} />
+                              <Icon size={11} className="shrink-0 text-subtle" />
+                              <span className="truncate">{group}</span>
+                              <span className="ml-auto shrink-0 pr-1 text-subtle">{olist.length}</span>
                             </button>
-                          ))}
-                      </div>
-                    );
-                  })}
-              </div>
-            ))}
+                            {gopen &&
+                              olist.map((o) => (
+                                <button
+                                  key={o.kind + o.name + (o.detail ?? "")}
+                                  onClick={() => onOpenObject?.(o)}
+                                  title={o.kind === "trigger" ? `${o.name} on ${o.detail ?? ""}` : o.detail ? `${o.name}(${o.detail})` : o.name}
+                                  className="flex h-6 w-full items-center gap-2 rounded-md pr-2 pl-6 text-xs text-fg/80 hover:bg-hover hover:text-fg"
+                                >
+                                  <span className="truncate">{o.name}</span>
+                                  {o.kind === "trigger" && o.detail && <span className="ml-auto truncate text-2xs text-subtle">{o.detail}</span>}
+                                  {o.kind === "procedure" && <span className="ml-auto text-2xs text-subtle">proc</span>}
+                                </button>
+                              ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </>
       )}

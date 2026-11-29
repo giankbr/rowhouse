@@ -1,4 +1,4 @@
-import { Bot, Check, ChevronDown, Command, Database, Moon, PanelLeft, Search, Settings, Sun, Wrench } from "lucide-react";
+import { Activity, Bot, CalendarClock, Check, ChevronDown, Command, Database, GitCompareArrows, HardDriveDownload, HardDriveUpload, LayoutGrid, Moon, Network, PanelLeft, Puzzle, Search, Settings, Blocks, SquareTerminal, Sun, UsersRound, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, ENVIRONMENTS, kindInfo, type ConnectionConfig } from "../lib/api";
 import { isMac, mod } from "../lib/types";
@@ -86,17 +86,20 @@ export function Titlebar({
             </>
           }
           items={[
-            { label: "Dashboards", onSelect: () => onTool("dashboards") },
-            { label: "Query builder", onSelect: () => onTool("builder") },
-            { label: "Diagram (ERD)", onSelect: () => onTool("erd") },
-            { label: "Compare schema / data", onSelect: () => onTool("compare") },
-            { label: "Scheduled queries", onSelect: () => onTool("schedules") },
-            { label: "Server activity", hint: "processes", onSelect: () => onTool("activity") },
-            { label: "Users & roles", onSelect: () => onTool("roles") },
-            { label: "Run SQL file…", onSelect: () => onTool("runfile") },
-            { label: "Back up database…", onSelect: () => onTool("backup") },
-            { label: "Restore from backup…", onSelect: () => onTool("restore") },
-            { label: "Extensions…", onSelect: () => onTool("extensions") },
+            { label: "Dashboards", icon: <LayoutGrid size={14} />, onSelect: () => onTool("dashboards") },
+            { label: "Query builder", icon: <Blocks size={14} />, onSelect: () => onTool("builder") },
+            { label: "Diagram (ERD)", icon: <Network size={14} />, onSelect: () => onTool("erd") },
+            { label: "Compare schema / data", icon: <GitCompareArrows size={14} />, onSelect: () => onTool("compare") },
+            "separator",
+            { label: "Scheduled queries", icon: <CalendarClock size={14} />, onSelect: () => onTool("schedules") },
+            { label: "Server activity", icon: <Activity size={14} />, hint: "processes", onSelect: () => onTool("activity") },
+            { label: "Users & roles", icon: <UsersRound size={14} />, onSelect: () => onTool("roles") },
+            "separator",
+            { label: "Run SQL file…", icon: <SquareTerminal size={14} />, onSelect: () => onTool("runfile") },
+            { label: "Back up database…", icon: <HardDriveDownload size={14} />, onSelect: () => onTool("backup") },
+            { label: "Restore from backup…", icon: <HardDriveUpload size={14} />, onSelect: () => onTool("restore") },
+            "separator",
+            { label: "Extensions…", icon: <Puzzle size={14} />, onSelect: () => onTool("extensions") },
           ]}
         />
       )}

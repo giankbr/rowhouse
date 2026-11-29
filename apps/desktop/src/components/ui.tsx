@@ -174,14 +174,18 @@ export function Dot({ color, className }: { color?: string | null; className?: s
   );
 }
 
-/** Minimal dropdown menu: a trigger button + a popover list. */
+export type MenuItem =
+  | "separator"
+  | { label: ReactNode; hint?: string; icon?: ReactNode; danger?: boolean; disabled?: boolean; onSelect: () => void };
+
+/** Minimal dropdown menu: a trigger button + a popover list with optional icons and separators. */
 export function Menu({
   label,
   items,
   disabled,
 }: {
   label: ReactNode;
-  items: { label: ReactNode; hint?: string; onSelect: () => void }[];
+  items: MenuItem[];
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -192,23 +196,33 @@ export function Menu({
     window.addEventListener("mousedown", close);
     return () => window.removeEventListener("mousedown", close);
   }, [open]);
+  const hasIcons = items.some((it) => it !== "separator" && it.icon);
   return (
     <div ref={ref} className="relative">
       <Button variant="ghost" size="xs" disabled={disabled} onClick={() => setOpen((o) => !o)}>
         {label}
       </Button>
       {open && (
-        <div className="animate-pop absolute top-7 right-0 z-30 min-w-44 rounded-lg bg-elevated p-1 shadow-pop">
-          {items.map((it, i) => (
-            <button
-              key={i}
-              onClick={() => (setOpen(false), it.onSelect())}
-              className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-hover"
-            >
-              {it.label}
-              {it.hint && <span className="ml-auto text-2xs text-subtle">{it.hint}</span>}
-            </button>
-          ))}
+        <div className="animate-pop absolute top-7 right-0 z-30 min-w-52 rounded-xl border border-line bg-elevated p-1.5 shadow-pop">
+          {items.map((it, i) =>
+            it === "separator" ? (
+              <div key={i} className="mx-1 my-1 h-px bg-line" />
+            ) : (
+              <button
+                key={i}
+                disabled={it.disabled}
+                onClick={() => (setOpen(false), it.onSelect())}
+                className={cx(
+                  "flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] transition-colors disabled:opacity-40",
+                  it.danger ? "text-danger hover:bg-danger/10" : "hover:bg-hover",
+                )}
+              >
+                {hasIcons && <span className={cx("grid size-4 shrink-0 place-items-center", it.danger ? "text-danger" : "text-muted")}>{it.icon}</span>}
+                <span className="flex-1 truncate">{it.label}</span>
+                {it.hint && <span className="shrink-0 text-2xs text-subtle">{it.hint}</span>}
+              </button>
+            ),
+          )}
         </div>
       )}
     </div>
