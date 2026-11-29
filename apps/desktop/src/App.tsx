@@ -1,3 +1,4 @@
+import { Blocks, FilePlus2, Network } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConfirmDestructive } from "./components/ConfirmDestructive";
@@ -7,7 +8,7 @@ import { CompareView } from "./components/CompareView";
 import { ConnectionDialog } from "./components/ConnectionDialog";
 import { ErdView } from "./components/ErdView";
 import { ImportDialog } from "./components/ImportDialog";
-import { Launcher, touchRecent } from "./components/Launcher";
+import { Launcher, RowhouseMark, touchRecent } from "./components/Launcher";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { McpDialog } from "./components/McpDialog";
 import { SchedulesDialog } from "./components/SchedulesDialog";
@@ -35,7 +36,7 @@ import { DdlDialog, NewTableDialog, TableActionDialog, type TableActionKind } fr
 import { StatusBar } from "./components/StatusBar";
 import { TabBar } from "./components/TabBar";
 import { Titlebar } from "./components/Titlebar";
-import { Button, Kbd, cx } from "./components/ui";
+import { Kbd, cx } from "./components/ui";
 import { Workspace } from "./components/Workspace";
 import { api, dialogs, isTauri, newConnection, type ConnectionConfig, type DbKind, type Destructive, type Dashboard, type DashTile, type DbObject, type Notebook, type ExtensionInfo, type Filter, type Snippet, type TableInfo } from "./lib/api";
 import { kindInfo } from "./lib/api";
@@ -838,15 +839,23 @@ export default function App() {
           )
         ) : (
           <Empty>
-            <p className="text-xs text-muted">Pick a table on the left, start a query, or open the diagram.</p>
-            <div className="flex gap-2">
-              <Button variant="primary" onClick={() => newQuery()}>
-                New query
-              </Button>
-              <Button onClick={openErd}>Diagram</Button>
-              <Button onClick={openBuilder}>Query builder</Button>
+            <div className="w-full max-w-md px-6">
+              <div className="mb-5 flex flex-col items-center gap-2 text-center">
+                <span className="pointer-events-none text-fg/90">
+                  <RowhouseMark size={34} />
+                </span>
+                {conn && <h2 className="text-sm font-semibold">{conn.name}</h2>}
+                <p className="text-xs text-muted">Pick a table on the left, or start here.</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <StartCard icon={<FilePlus2 size={16} />} label="New query" keys={[mod, "T"]} primary onClick={() => newQuery()} />
+                <StartCard icon={<Blocks size={16} />} label="Query builder" onClick={openBuilder} />
+                <StartCard icon={<Network size={16} />} label="Diagram" onClick={openErd} />
+              </div>
+              <div className="mt-4 rounded-xl border border-line bg-panel/50 p-3">
+                <Shortcuts />
+              </div>
             </div>
-            <Shortcuts />
           </Empty>
         )}
       </div>
@@ -1192,6 +1201,28 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-1 flex-col items-center justify-center gap-4">{children}</div>;
 }
 
+function StartCard({ icon, label, keys, primary, onClick }: { icon: React.ReactNode; label: string; keys?: string[]; primary?: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={cx(
+        "group flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-center transition-colors active:scale-[0.98]",
+        primary ? "border-accent/40 bg-accent/5 hover:border-accent/70 hover:bg-accent/10" : "border-line bg-panel/40 hover:border-line-strong hover:bg-hover",
+      )}
+    >
+      <span className={cx("grid size-8 place-items-center rounded-lg", primary ? "bg-accent/15 text-accent" : "bg-hover text-muted group-hover:text-fg")}>{icon}</span>
+      <span className="text-[12.5px] font-medium">{label}</span>
+      {keys && (
+        <span className="flex gap-0.5">
+          {keys.map((k) => (
+            <Kbd key={k}>{k}</Kbd>
+          ))}
+        </span>
+      )}
+    </button>
+  );
+}
+
 function Shortcuts() {
   const rows: [string, string[]][] = [
     ["Command palette", [mod, "K"]],
@@ -1203,7 +1234,7 @@ function Shortcuts() {
     ["Split right", [mod, "\\"]],
   ];
   return (
-    <div className="mt-2 grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-2xs text-muted">
+    <div className="grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-2xs text-muted">
       {rows.map(([label, keys]) => (
         <div key={label} className="contents">
           <span>{label}</span>
