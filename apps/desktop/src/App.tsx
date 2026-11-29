@@ -1,5 +1,5 @@
 import { Blocks, FilePlus2, Network } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConfirmDestructive } from "./components/ConfirmDestructive";
 import { ApprovalCenter } from "./components/ApprovalDialog";
@@ -51,6 +51,11 @@ export default function App() {
   const [tables, setTables] = useState<Record<string, TableInfo[]>>({});
   const [objects, setObjects] = useState<Record<string, DbObject[]>>({});
   const [loadingTables, setLoadingTables] = useState(false);
+  // Lazy tree: schema names (cheap) per connection, which schemas' tables are loaded,
+  // and which are loading — so a server with thousands of tables stays snappy.
+  const [connSchemas, setConnSchemas] = useState<Record<string, string[]>>({});
+  const [loadingSchemas, setLoadingSchemas] = useState<Record<string, string[]>>({});
+  const loadedSchemasRef = useRef<Record<string, string[]>>({});
   const [session] = useState(loadSession);
   const [tabs, setTabs] = useState<Tab[]>(session.tabs);
   // per split pane: last selected tab (falls back to the pane's last tab)
@@ -258,27 +263,55 @@ export default function App() {
     setTabs((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   }, []);
 
+  // Fetch one schema's tables and merge them in (lazy tree expansion).
+  const loadSchemaTables = useCallback(async (id: string, schema: string) => {
+    if ((loadedSchemasRef.current[id] ?? []).includes(schema)) return;
+    setLoadingSchemas((m) => ({ ...m, [id]: [...(m[id] ?? []), schema] }));
+    try {
+      const list = await api.listTablesIn(id, schema);
+      setTables((t) => ({ ...t, [id]: [...(t[id] ?? []).filter((x) => x.schema !== schema), ...list] }));
+      loadedSchemasRef.current[id] = [...(loadedSchemasRef.current[id] ?? []), schema];
+    } catch (e) {
+      setToast(String(e));
+    } finally {
+      setLoadingSchemas((m) => ({ ...m, [id]: (m[id] ?? []).filter((s) => s !== schema) }));
+    }
+  }, [setToast]);
+
   const loadTables = useCallback(async (id: string) => {
     setLoadingTables(true);
     try {
       await api.connect(id);
       setConnected((c) => ({ ...c, [id]: true }));
+      const schemaNames = await api.listSchemas(id);
+      setConnSchemas((s) => ({ ...s, [id]: schemaNames }));
+      const prevLoaded = loadedSchemasRef.current[id] ?? [];
       setTables((t) => ({ ...t, [id]: [] }));
-      const list = await api.listTables(id);
-      setTables((t) => ({ ...t, [id]: list }));
+      loadedSchemasRef.current[id] = [];
+      // One schema (SQLite, a single Postgres schema, or a MySQL database selected):
+      // load everything eagerly. Many schemas (MySQL "All databases"): load lazily,
+      // only the schemas the user had open, so the tree appears instantly.
+      if (schemaNames.length <= 1) {
+        const list = await api.listTables(id);
+        setTables((t) => ({ ...t, [id]: list }));
+        loadedSchemasRef.current[id] = schemaNames.length ? schemaNames : [...new Set(list.map((x) => x.schema))];
+        api
+          .listObjects(id)
+          .then((o) => setObjects((m) => ({ ...m, [id]: o })))
+          .catch(() => setObjects((m) => ({ ...m, [id]: [] })));
+      } else {
+        setObjects((m) => ({ ...m, [id]: [] }));
+        for (const sc of prevLoaded.filter((s) => schemaNames.includes(s))) await loadSchemaTables(id, sc);
+      }
       // schema timeline: keep a snapshot when the schema changed (throttled in the backend)
       api.timeline.record(id).catch(() => {});
-      api
-        .listObjects(id)
-        .then((o) => setObjects((m) => ({ ...m, [id]: o })))
-        .catch(() => setObjects((m) => ({ ...m, [id]: [] })));
     } catch (e) {
       setConnected((c) => ({ ...c, [id]: false }));
       setToast(String(e));
     } finally {
       setLoadingTables(false);
     }
-  }, []);
+  }, [loadSchemaTables, setToast]);
 
   const execTab = useCallback(
     async (t: Tab, sqlOverride?: string) => {
@@ -938,6 +971,9 @@ export default function App() {
               connections={connections}
               activeId={activeConn}
               tables={connTables}
+              schemas={(activeConn && connSchemas[activeConn]) || []}
+              loadingSchemas={(activeConn && loadingSchemas[activeConn]) || []}
+              onLoadSchema={(schema) => activeConn && loadSchemaTables(activeConn, schema)}
               loadingTables={loadingTables}
               onSelect={selectConnection}
               onEdit={(c) => setDialog({ open: true, edit: c })}

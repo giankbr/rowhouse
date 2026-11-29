@@ -713,6 +713,10 @@ export const api = {
   connect: (id: string) => call<void>("connect", { id }),
   disconnect: (id: string) => call<void>("disconnect", { id }),
   listTables: (id: string) => call<TableInfo[]>("list_tables", { id }),
+  /** Cheap schema/database names for lazy-loading the tree on large servers. */
+  listSchemas: (id: string) => call<string[]>("list_schemas", { id }),
+  /** Tables in a single schema (lazy counterpart to listTables). */
+  listTablesIn: (id: string, schema: string) => call<TableInfo[]>("list_tables_in", { id, schema }),
   describeTable: (id: string, schema: string, table: string) =>
     call<ColumnInfo[]>("describe_table", { id, schema, table }),
   tableSql: (id: string, schema: string, table: string, limit = 300) =>
@@ -1159,6 +1163,10 @@ async function mock(cmd: string, a: Record<string, unknown>): Promise<unknown> {
     }
     case "list_tables":
       return [...mockTables];
+    case "list_schemas":
+      return [...new Set(mockTables.map((t) => t.schema))];
+    case "list_tables_in":
+      return mockTables.filter((t) => t.schema === a.schema);
     case "describe_table":
       return mockCols;
     case "table_sql":

@@ -1,4 +1,4 @@
-import { Braces, ChevronRight, Database, Eye, Hash, Layers, ListOrdered, SquareFunction, Zap, GitCompareArrows, Network, Plus, RefreshCw, Search, Settings2, Table2 } from "lucide-react";
+import { Braces, ChevronRight, Database, Eye, Hash, Layers, ListOrdered, Loader2, SquareFunction, Zap, GitCompareArrows, Network, Plus, RefreshCw, Search, Settings2, Table2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import type { ConnectionConfig, DbObject, TableInfo } from "../lib/api";
 import { ConnectionSwitcher } from "./ConnectionSwitcher";
@@ -36,6 +36,9 @@ export function Sidebar({
   connections,
   activeId,
   tables,
+  schemas = [],
+  loadingSchemas = [],
+  onLoadSchema,
   loadingTables,
   onSelect,
   onEdit,
@@ -60,6 +63,12 @@ export function Sidebar({
   connections: ConnectionConfig[];
   activeId: string | null;
   tables: TableInfo[];
+  /** all schema/database names (for lazy trees where tables load on expand) */
+  schemas?: string[];
+  /** schemas whose tables are currently being fetched */
+  loadingSchemas?: string[];
+  /** fetch a schema's tables when it is expanded (lazy loading) */
+  onLoadSchema?: (schema: string) => void;
   loadingTables: boolean;
   onSelect: (id: string) => void;
   onEdit: (c: ConnectionConfig) => void;
@@ -111,8 +120,10 @@ export function Sidebar({
       g.set(t.schema, [...(g.get(t.schema) ?? []), t]);
     }
     for (const o of objects) if (!g.has(o.schema) && (!f || o.name.toLowerCase().includes(f))) g.set(o.schema, []);
-    return [...g.entries()];
-  }, [tables, objects, filter]);
+    // Lazy trees: show every schema header even before its tables are fetched.
+    if (!f) for (const s of schemas) if (!g.has(s)) g.set(s, []);
+    return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [tables, objects, filter, schemas]);
   const objectsIn = (schema: string) => {
     const f = filter.toLowerCase();
     const m = new Map<string, DbObject[]>();
@@ -195,11 +206,15 @@ export function Sidebar({
             {grouped.map(([schema, list]) => {
               const showHeader = grouped.length > 1 || schema !== "main";
               const open = isOpen(schema);
+              const schemaLoading = loadingSchemas.includes(schema);
               return (
                 <div key={schema} className="mb-0.5">
                   {showHeader && (
                     <button
-                      onClick={() => setCollapsed((s) => ({ ...s, [schema]: isOpen(schema) }))}
+                      onClick={() => {
+                        if (!open) onLoadSchema?.(schema);
+                        setCollapsed((s) => ({ ...s, [schema]: isOpen(schema) }));
+                      }}
                       className={cx(
                         "group/sc flex h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-xs font-medium hover:bg-hover",
                         open ? "text-fg" : "text-fg/70",
@@ -208,11 +223,20 @@ export function Sidebar({
                       <ChevronRight size={12} className={cx("shrink-0 text-subtle transition-transform", open && "rotate-90")} />
                       <Database size={12} className={cx("shrink-0", open ? "text-accent" : "text-muted")} />
                       <span className="truncate">{schema}</span>
-                      <span className="ml-auto shrink-0 rounded-full bg-hover px-1.5 text-[10px] tabular-nums text-subtle group-hover/sc:bg-elevated">{list.length}</span>
+                      {schemaLoading ? (
+                        <Loader2 size={11} className="ml-auto shrink-0 animate-spin text-subtle" />
+                      ) : list.length > 0 ? (
+                        <span className="ml-auto shrink-0 rounded-full bg-hover px-1.5 text-[10px] tabular-nums text-subtle group-hover/sc:bg-elevated">{list.length}</span>
+                      ) : null}
                     </button>
                   )}
                   {open && (
                     <div>
+                      {schemaLoading && list.length === 0 && (
+                        <div className="flex h-6 items-center gap-2 px-2 text-2xs text-subtle">
+                          <Loader2 size={11} className="animate-spin" /> Loading tables…
+                        </div>
+                      )}
                       {list.map((t) => (
                         <button
                           key={t.schema + "." + t.name}

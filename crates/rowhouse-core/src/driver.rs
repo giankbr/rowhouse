@@ -1022,22 +1022,95 @@ impl Connection {
             Driver::Clickhouse => "SELECT database, name, engine FROM system.tables \
                  WHERE database = currentDatabase() ORDER BY name",
         };
+        Ok(table_rows(self.meta(sql).await?))
+    }
+
+    /// Cheap list of schema / database names, without any per-table metadata — used
+    /// to render the tree lazily so a server with thousands of tables stays snappy.
+    pub async fn list_schema_names(&self) -> Result<Vec<String>> {
+        // Non-SQL engines list tables cheaply already; derive the schemas from them.
+        if matches!(
+            &self.pool,
+            Pool::Redis(_) | Pool::Mongo(_) | Pool::Cql(_) | Pool::Es(_) | Pool::Bq(_)
+        ) {
+            let mut s: Vec<String> = self
+                .list_tables()
+                .await?
+                .into_iter()
+                .map(|t| t.schema)
+                .collect();
+            s.sort();
+            s.dedup();
+            return Ok(s);
+        }
+        let sql = match self.driver() {
+            Driver::Postgres => "SELECT schema_name FROM information_schema.schemata \
+                 WHERE schema_name NOT IN ('pg_catalog','information_schema','crdb_internal','pg_extension','pg_internal','gp_toolkit') \
+                 AND schema_name NOT LIKE 'pg_toast%' ORDER BY 1",
+            Driver::Mysql => "SELECT schema_name FROM information_schema.schemata \
+                 WHERE (DATABASE() IS NULL AND LOWER(schema_name) NOT IN \
+                   ('mysql','information_schema','performance_schema','sys','metrics_schema','memsql','cluster')) \
+                 OR schema_name = DATABASE() ORDER BY 1",
+            Driver::Sqlite => return Ok(vec!["main".into()]),
+            Driver::Mssql => "SELECT name FROM sys.schemas WHERE name NOT IN \
+                 ('sys','INFORMATION_SCHEMA','guest','db_owner','db_accessadmin','db_securityadmin','db_ddladmin',\
+                  'db_backupoperator','db_datareader','db_datawriter','db_denydatareader','db_denydatawriter') ORDER BY 1",
+            Driver::Snowflake => "SELECT schema_name FROM information_schema.schemata WHERE schema_name <> 'INFORMATION_SCHEMA' ORDER BY 1",
+            Driver::Clickhouse => "SELECT currentDatabase()",
+            // For these, deriving from the table list is cheap enough.
+            Driver::Duckdb | Driver::Oracle => {
+                let mut s: Vec<String> = self.list_tables().await?.into_iter().map(|t| t.schema).collect();
+                s.sort();
+                s.dedup();
+                return Ok(s);
+            }
+            Driver::Redis | Driver::Mongo | Driver::Cassandra | Driver::Elastic | Driver::Bigquery => {
+                unreachable!("handled above")
+            }
+        };
         Ok(self
             .meta(sql)
             .await?
             .rows
             .into_iter()
-            .map(|r| TableInfo {
-                schema: text(&r[0]),
-                name: text(&r[1]),
-                kind: if text(&r[2]).to_lowercase().contains("view") {
-                    "view"
-                } else {
-                    "table"
-                }
-                .into(),
-            })
+            .map(|r| text(&r[0]))
             .collect())
+    }
+
+    /// Tables and views in a single schema — the lazy counterpart to `list_tables`.
+    pub async fn list_tables_in(&self, schema: &str) -> Result<Vec<TableInfo>> {
+        if matches!(
+            &self.pool,
+            Pool::Redis(_) | Pool::Mongo(_) | Pool::Cql(_) | Pool::Es(_) | Pool::Bq(_)
+        ) || matches!(
+            self.driver(),
+            Driver::Sqlite | Driver::Duckdb | Driver::Oracle
+        ) {
+            return Ok(self
+                .list_tables()
+                .await?
+                .into_iter()
+                .filter(|t| t.schema == schema)
+                .collect());
+        }
+        let s = schema.replace('\'', "''");
+        let sql = match self.driver() {
+            Driver::Postgres => format!(
+                "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema = '{s}' ORDER BY 2"
+            ),
+            Driver::Mysql => format!(
+                "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema = '{s}' ORDER BY 2"
+            ),
+            Driver::Mssql => format!(
+                "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{s}' ORDER BY 2"
+            ),
+            Driver::Snowflake => format!(
+                "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema = '{s}' ORDER BY 2"
+            ),
+            Driver::Clickhouse => format!("SELECT database, name, engine FROM system.tables WHERE database = '{s}' ORDER BY name"),
+            _ => unreachable!("handled above"),
+        };
+        Ok(table_rows(self.meta(&sql).await?))
     }
 
     pub async fn describe_table(&self, schema: &str, table: &str) -> Result<Vec<ColumnInfo>> {
@@ -1285,6 +1358,23 @@ fn text(v: &Value) -> String {
         Value::Null => String::new(),
         other => other.to_string(),
     }
+}
+
+/// Map a `(schema, name, type)` metadata result into `TableInfo`s.
+fn table_rows(meta: QueryResult) -> Vec<TableInfo> {
+    meta.rows
+        .into_iter()
+        .map(|r| TableInfo {
+            schema: text(&r[0]),
+            name: text(&r[1]),
+            kind: if text(&r[2]).to_lowercase().contains("view") {
+                "view"
+            } else {
+                "table"
+            }
+            .into(),
+        })
+        .collect()
 }
 
 fn truthy(v: &Value) -> bool {

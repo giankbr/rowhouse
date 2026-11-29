@@ -703,6 +703,20 @@ async fn list_tables(state: State<'_, AppState>, id: String) -> CmdResult<Vec<Ta
 }
 
 #[tauri::command]
+async fn list_schemas(state: State<'_, AppState>, id: String) -> CmdResult<Vec<String>> {
+    state.conn(&id).await?.list_schema_names().await
+}
+
+#[tauri::command]
+async fn list_tables_in(
+    state: State<'_, AppState>,
+    id: String,
+    schema: String,
+) -> CmdResult<Vec<TableInfo>> {
+    state.conn(&id).await?.list_tables_in(&schema).await
+}
+
+#[tauri::command]
 async fn describe_table(
     state: State<'_, AppState>,
     id: String,
@@ -1700,6 +1714,8 @@ pub fn run() {
             connect,
             disconnect,
             list_tables,
+            list_schemas,
+            list_tables_in,
             describe_table,
             table_sql,
             run_query,
