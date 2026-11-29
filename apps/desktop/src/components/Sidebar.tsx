@@ -212,7 +212,7 @@ export function Sidebar({
                     </button>
                   )}
                   {open && (
-                    <div className={cx(showHeader && "ml-[13px] border-l border-line/50 pl-1")}>
+                    <div>
                       {list.map((t) => (
                         <button
                           key={t.schema + "." + t.name}
