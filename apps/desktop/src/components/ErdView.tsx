@@ -219,7 +219,7 @@ export function ErdView({
     const parts = [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="ui-monospace, Menlo, monospace" font-size="11">`,
       `<rect width="100%" height="100%" fill="#fbfbfa"/><g transform="translate(20 20)">`,
-      ...edges.map((e) => `<path d="${e.d}" fill="none" stroke="#818cf8" stroke-width="1.4"/>`),
+      ...edges.map((e) => `<path d="${e.d}" fill="none" stroke="#2f67f6" stroke-width="1.4"/>`),
       ...erd.tables.map((t) => {
         const p = pos[key(t)];
         const rows = t.columns.slice(0, MAX_COLS).map(
